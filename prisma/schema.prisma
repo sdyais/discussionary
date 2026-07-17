@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  bio       String   @default("")
+  avatar    String   @default("")
+  reputation Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  topics    Topic[]
+  comments  Comment[]
+  votes     Vote[]
+  reports   Report[]
+}
+
+model Topic {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  tags        String   @default("")
+  stance      String   @default("neutral")
+  viewCount   Int      @default(0)
+  isPinned    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  authorId String
+  author   User    @relation(fields: [authorId], references: [id])
+
+  comments  Comment[]
+  votes     Vote[]
+  reports   Report[]
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  stance    String   @default("neutral")
+  depth     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId String
+  author   User    @relation(fields: [authorId], references: [id])
+
+  topicId   String
+  topic     Topic     @relation(fields: [topicId], references: [id])
+  parentId  String?
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   Comment[] @relation("CommentReplies")
+
+  votes   Vote[]
+  reports Report[]
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  value     Int
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  topicId    String?
+  topic      Topic?   @relation(fields: [topicId], references: [id])
+  commentId  String?
+  comment    Comment? @relation(fields: [commentId], references: [id])
+
+  @@unique([userId, topicId])
+  @@unique([userId, commentId])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  reason      String
+  description String   @default("")
+  resolved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  reporterId String
+  reporter   User    @relation(fields: [reporterId], references: [id])
+
+  topicId    String?
+  topic      Topic?   @relation(fields: [topicId], references: [id])
+  commentId  String?
+  comment    Comment? @relation(fields: [commentId], references: [id])
+}
