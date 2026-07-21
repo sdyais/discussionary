@@ -22,6 +22,10 @@ model User {
   comments  Comment[]
   votes     Vote[]
   reports   Report[]
+  endorsementsGiven  Endorsement[] @relation("Endorser")
+  endorsementsReceived Endorsement[] @relation("EndorsedUser")
+  citationsGiven  Citation[] @relation("CitationGiver")
+  citationsReceived Citation[] @relation("CitationReceiver")
 }
 
 model Topic {
@@ -32,6 +36,7 @@ model Topic {
   stance      String   @default("neutral")
   viewCount   Int      @default(0)
   isPinned    Boolean  @default(false)
+  media       String   @default("[]")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -41,6 +46,7 @@ model Topic {
   comments  Comment[]
   votes     Vote[]
   reports   Report[]
+  endorsements Endorsement[]
 }
 
 model Comment {
@@ -48,6 +54,7 @@ model Comment {
   content   String
   stance    String   @default("neutral")
   depth     Int      @default(0)
+  media     String   @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -62,6 +69,8 @@ model Comment {
 
   votes   Vote[]
   reports Report[]
+  citationsGiven   Citation[] @relation("CitationSource")
+  citationsReceived Citation[] @relation("CitationTarget")
 }
 
 model Vote {
@@ -95,4 +104,37 @@ model Report {
   topic      Topic?   @relation(fields: [topicId], references: [id])
   commentId  String?
   comment    Comment? @relation(fields: [commentId], references: [id])
+}
+
+model Endorsement {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  endorserId String
+  endorser   User   @relation("Endorser", fields: [endorserId], references: [id])
+
+  endorsedId String
+  endorsed   User   @relation("EndorsedUser", fields: [endorsedId], references: [id])
+
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id])
+
+  @@unique([endorserId, endorsedId, topicId])
+}
+
+model Citation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  giverId String
+  giver   User     @relation("CitationGiver", fields: [giverId], references: [id])
+
+  receiverId String
+  receiver   User     @relation("CitationReceiver", fields: [receiverId], references: [id])
+
+  commentId String
+  comment   Comment  @relation("CitationSource", fields: [commentId], references: [id])
+
+  targetCommentId String?
+  targetComment   Comment? @relation("CitationTarget", fields: [targetCommentId], references: [id])
 }

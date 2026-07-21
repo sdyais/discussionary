@@ -1,23 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 
-interface UserInfo {
-  id: string;
-  username: string;
-  email: string;
-  bio: string;
-  avatar: string;
-  reputation: number;
-  createdAt: string;
-}
-
 export default function ProfilePage() {
-  const router = useRouter();
-  const [user, setUser] = useState<UserInfo | null>(null);
+  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,11 +13,10 @@ export default function ProfilePage() {
       .then((r) => r.json())
       .then((d) => {
         if (d.ok) setUser(d.data.user);
-        else router.push("/auth/login");
       })
-      .catch(() => router.push("/auth/login"))
+      .catch(() => {})
       .finally(() => setLoading(false));
-  }, [router]);
+  }, []);
 
   if (loading) {
     return (
@@ -40,52 +27,41 @@ export default function ProfilePage() {
     );
   }
 
-  if (!user) return null;
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("zh-CN", {
-      year: "numeric", month: "long", day: "numeric",
-    });
-  };
+  if (!user) {
+    return (
+      <>
+        <Navbar />
+        <div className="max-w-3xl mx-auto px-4 py-12 text-center">
+          <p className="text-gray-500 mb-4">请先登录</p>
+          <Link href="/auth/login" className="text-gray-900 font-medium hover:underline">去登录</Link>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
       <Navbar />
-      <main className="max-w-2xl mx-auto px-4 py-10">
-        <div className="bg-white border border-gray-200 rounded-xl p-8">
+      <main className="max-w-3xl mx-auto px-4 py-8">
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-2xl text-gray-500">
-              {user.username.charAt(0).toUpperCase()}
+            <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center text-2xl">
+              {user.avatar ? (
+                <img src={user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+              ) : (
+                user.username.charAt(0).toUpperCase()
+              )}
             </div>
             <div>
               <h1 className="text-xl font-bold">{user.username}</h1>
               <p className="text-sm text-gray-500">{user.email}</p>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded-full">
+                  声望 {user.reputation}
+                </span>
+                {user.bio && <span className="text-sm text-gray-500">{user.bio}</span>}
+              </div>
             </div>
-          </div>
-
-          <div className="space-y-4 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-gray-500 w-20">声望</span>
-              <span className="font-medium">{user.reputation}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-gray-500 w-20">个人简介</span>
-              <span className="text-gray-700">{user.bio || "这个人很懒，什么都没写"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-gray-500 w-20">注册时间</span>
-              <span className="text-gray-700">{formatDate(user.createdAt)}</span>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-gray-100">
-            <Link
-              href="/"
-              className="text-sm text-gray-500 hover:text-gray-700"
-            >
-              ← 返回首页
-            </Link>
           </div>
         </div>
       </main>

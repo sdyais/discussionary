@@ -5,21 +5,34 @@ import { ok, err } from '@/lib/api-response';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const topicId = searchParams.get('topicId');
+  const commentId = searchParams.get('commentId');
+
+  if (commentId) {
+    const comment = await prisma.comment.findUnique({
+      where: { id: commentId },
+      include: {
+        author: { select: { id: true, username: true, avatar: true, reputation: true } },
+        _count: { select: { votes: true, citationsGiven: true } },
+      },
+    });
+    return ok({ comment });
+  }
+
   if (!topicId) return err('缺少 topicId 参数');
 
   const comments = await prisma.comment.findMany({
     where: { topicId, parentId: null },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ votes: { _count: 'desc' } }, { createdAt: 'asc' }],
     include: {
       author: { select: { id: true, username: true, avatar: true, reputation: true } },
       replies: {
         orderBy: { createdAt: 'asc' },
         include: {
           author: { select: { id: true, username: true, avatar: true, reputation: true } },
-          _count: { select: { votes: true } },
+          _count: { select: { votes: true, citationsGiven: true } },
         },
       },
-      _count: { select: { votes: true } },
+      _count: { select: { votes: true, citationsGiven: true } },
     },
   });
 
@@ -31,7 +44,7 @@ export async function POST(request: Request) {
   if (!session) return err('请先登录', 401);
 
   try {
-    const { content, topicId, parentId, stance } = await request.json();
+    const { content, topicId, parentId, stance, media } = await request.json();
     if (!content || !topicId) return err('请填写评论内容');
     if (content.length > 5000) return err('评论内容不能超过 5000 个字符');
 
@@ -46,18 +59,24 @@ export async function POST(request: Request) {
       if (depth > 5) return err('回复层级不能超过 5 层');
     }
 
+    const commentData: any = {
+      content,
+      stance: stance || 'neutral',
+      depth,
+      authorId: session.userId,
+      topicId,
+      parentId: parentId || null,
+    };
+
+    if (media && Array.isArray(media) && media.length > 0) {
+      commentData.media = JSON.stringify(media.slice(0, 3));
+    }
+
     const comment = await prisma.comment.create({
-      data: {
-        content,
-        stance: stance || 'neutral',
-        depth,
-        authorId: session.userId,
-        topicId,
-        parentId: parentId || null,
-      },
+      data: commentData,
       include: {
         author: { select: { id: true, username: true, avatar: true, reputation: true } },
-        _count: { select: { votes: true } },
+        _count: { select: { votes: true, citationsGiven: true } },
       },
     });
 

@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       skip,
       take: limit,
       include: {
-        author: { select: { id: true, username: true, avatar: true } },
+        author: { select: { id: true, username: true, avatar: true, reputation: true } },
         _count: { select: { comments: true, votes: true } },
       },
     }),
@@ -38,20 +38,26 @@ export async function POST(request: Request) {
   if (!session) return err('请先登录', 401);
 
   try {
-    const { title, description, tags, stance } = await request.json();
+    const { title, description, tags, stance, media } = await request.json();
     if (!title || !description) return err('请填写议题标题和描述');
     if (title.length > 100) return err('标题长度不能超过 100 个字符');
 
+    const topicData: any = {
+      title,
+      description,
+      tags: tags || '',
+      stance: stance || 'neutral',
+      authorId: session.userId,
+    };
+
+    if (media && Array.isArray(media) && media.length > 0) {
+      topicData.media = JSON.stringify(media.slice(0, 5));
+    }
+
     const topic = await prisma.topic.create({
-      data: {
-        title,
-        description,
-        tags: tags || '',
-        stance: stance || 'neutral',
-        authorId: session.userId,
-      },
+      data: topicData,
       include: {
-        author: { select: { id: true, username: true, avatar: true } },
+        author: { select: { id: true, username: true, avatar: true, reputation: true } },
         _count: { select: { comments: true, votes: true } },
       },
     });
